@@ -1,177 +1,129 @@
 # PayFlow API
 
-API REST para gerenciamento e processamento de pagamentos, desenvolvida com Java e Spring Boot. O projeto integra uma aplicação de pagamentos a um gateway externo em ambiente de Staging, mantendo os registros das transações em um banco de dados MySQL.
+API REST para criação e consulta de pagamentos via PIX, desenvolvida com Java e Spring Boot, utilizando MySQL para persistência dos dados e integração com o gateway Juntos Se Faz.
 
-## Tecnologias utilizadas
+## Tecnologias
 
 - Java 21
 - Spring Boot 3.5.7
+- Spring Web
 - Spring Data JPA
-- MySQL 8
-- Spring RestClient
 - Bean Validation
+- MySQL
+- Springdoc OpenAPI / Swagger UI
 - Maven
-- Docker e Docker Compose
-- Springdoc OpenAPI / Swagger
-- JUnit e Mockito
+- Docker Compose
+- JUnit 5 e Mockito
 
 ## Funcionalidades
 
-- Criação de pagamentos.
-- Integração com gateway externo de pagamentos.
+- Criação de pagamentos via PIX.
 - Consulta de pagamento por identificador.
-- Consulta de pagamentos com filtro por status.
-- Persistência dos registros no MySQL.
-- Validação dos dados recebidos.
-- Tratamento centralizado de exceções.
-
-## Arquitetura do projeto
-
-O projeto utiliza uma organização em camadas, separando as responsabilidades da aplicação:
-
-```text
-src/main/java/com/payflow
-├── controller
-├── dto
-│   ├── request
-│   └── response
-├── entity
-├── enums
-├── exception
-├── integration
-│   └── juntossefaz
-├── repository
-└── service
-```
-
-**Responsabilidades das camadas:**
-
-- `controller`: recebe as requisições HTTP e disponibiliza os endpoints.
-- `service`: concentra as regras de negócio e o fluxo de processamento.
-- `repository`: realiza o acesso e a persistência dos dados.
-- `entity`: representa as entidades persistidas no banco.
-- `dto`: define os objetos de entrada e saída da API.
-- `integration`: concentra a comunicação com serviços externos.
-- `exception`: reúne as exceções e o tratamento global de erros.
-- `enums`: define os valores utilizados para métodos e status de pagamento.
+- Listagem de pagamentos.
+- Filtro de pagamentos por status.
+- Persistência dos pagamentos no MySQL.
+- Tratamento de erros e validação de dados.
+- Testes unitários da camada de serviço.
 
 ## Pré-requisitos
 
-Para executar o projeto localmente, é necessário ter:
+- Java 21
+- Maven
+- Docker e Docker Compose
+- Credenciais de acesso ao ambiente Staging do gateway Juntos Se Faz.
 
-- JDK 21 instalado.
-- Maven instalado ou utilizar o Maven Wrapper, caso disponível no projeto.
-- Docker Desktop.
-- Git.
+## Configuração e execução
 
-## Como executar
+1. Clone o repositório:
 
-### 1. Clonar o repositório
+   ```bash
+   git clone https://github.com/LeoFreitasM/payflow-api.git
+   cd payflow-api
+   ```
 
-```bash
-git clone URL_DO_REPOSITORIO
-cd payflow-api
-```
+2. Copie o arquivo `.env.example` para `.env` e configure as variáveis necessárias.
 
-### 2. Iniciar o banco de dados
+3. Suba o banco de dados:
 
-Na raiz do projeto, execute:
+   ```bash
+   docker compose up -d
+   ```
 
-```bash
-docker compose up -d
-```
+4. Configure as variáveis de ambiente no terminal ou na IDE. O Spring Boot não carrega arquivos `.env` automaticamente.
 
-O Docker Compose inicia o MySQL utilizado pela aplicação.
+5. Execute a aplicação:
 
-A configuração local utiliza:
+   ```bash
+   mvn spring-boot:run
+   ```
 
-| Configuração | Valor |
-|---|---|
-| Banco de dados | payflow |
-| Usuário | payflow |
-| Porta do container | 3306 |
-| Porta no computador | 3307 |
-
-### 3. Configurar as variáveis de ambiente
-
-A aplicação utiliza as seguintes variáveis:
-
-| Variável | Finalidade |
-|---|---|
-| `DB_URL` | URL de conexão com o MySQL |
-| `DB_USERNAME` | Usuário do banco |
-| `DB_PASSWORD` | Senha do banco |
-| `SERVER_PORT` | Porta da aplicação |
-| `JUNTOS_SEFAZ_BASE_URL` | Endereço da API de Staging |
-| `JUNTOS_SEFAZ_TOKEN` | Token de autenticação do gateway |
-
-Para executar localmente pelo PowerShell, por exemplo:
-
-```powershell
-$env:DB_URL="jdbc:mysql://localhost:3307/payflow?createDatabaseIfNotExist=true&serverTimezone=UTC"
-$env:DB_USERNAME="payflow"
-$env:DB_PASSWORD="payflow123"
-```
-
-As credenciais acima correspondem à configuração local de exemplo. Em outros ambientes, devem ser utilizadas credenciais próprias e seguras.
-
-Para a integração com o gateway, configure também o endereço e o token de Staging fornecidos pelo serviço.
-
-### 4. Executar a aplicação
-
-Na raiz do projeto:
-
-```bash
-mvn spring-boot:run
-```
-
-Por padrão, a aplicação fica disponível em:
-
-```text
-http://localhost:8080
-```
+A API ficará disponível em `http://localhost:8080`.
 
 ## Endpoints
 
 | Método | Endpoint | Descrição |
 |---|---|---|
-| POST | `/api/payments` | Cria um pagamento |
-| GET | `/api/payments/{id}` | Consulta um pagamento pelo identificador |
-| GET | `/api/payments?status=PENDING` | Consulta pagamentos por status |
+| POST | `/api/payments` | Cria um pagamento PIX |
+| GET | `/api/payments/{id}` | Consulta um pagamento pelo ID |
+| GET | `/api/payments` | Lista os pagamentos cadastrados |
 
-Os detalhes dos parâmetros, modelos de requisição, respostas e códigos HTTP podem ser consultados na documentação Swagger.
+A listagem aceita o parâmetro opcional `status`:
+
+- `PENDING`
+- `APPROVED`
+- `DECLINED`
+- `FAILED`
+
+Exemplo:
+
+```http
+GET /api/payments?status=PENDING
+```
+
+### Exemplo de criação de pagamento
+
+Requisição:
+
+```json
+{
+  "amount": 39.90,
+  "description": "Pedido de teste"
+}
+```
 
 ## Documentação da API
 
-Com a aplicação em execução, acesse:
+A documentação interativa está disponível pelo Swagger UI:
 
-[Swagger UI](http://localhost:8080/swagger-ui/index.html)
+http://localhost:8080/swagger-ui/index.html
 
-A interface permite visualizar os endpoints e realizar requisições para testar a API.
+## Integração com o gateway
 
-## Integração com gateway
+O projeto possui uma implementação de integração com a API do gateway Juntos Se Faz, utilizando o endpoint de criação de pagamentos PIX no ambiente Staging.
 
-A aplicação utiliza a API de Staging da Juntos Se Faz para simular operações de pagamento por meio do endpoint `POST /payments`.
+**Observação:** a validação de uma transação real no ambiente Staging está pendente de liberação de acesso à conta. Portanto, a integração ainda não foi validada de ponta a ponta.
 
-As operações realizadas nesse ambiente são destinadas a testes e não movimentam dinheiro real.
+As credenciais devem ser fornecidas por variáveis de ambiente e nunca devem ser versionadas.
 
-O processamento é integrado à aplicação por meio do `RestClient`, enquanto os registros das transações são mantidos no banco de dados local.
+## Testes automatizados
 
-## Testes
+Os testes unitários utilizam JUnit 5 e Mockito para verificar comportamentos da camada de serviço, incluindo criação de pagamentos, tratamento de erros e consultas.
 
-Os testes automatizados são executados com Maven:
+Para executar os testes:
 
 ```bash
-mvn test
+mvn clean test
 ```
 
-## Uso de inteligência artificial
+## Inteligência artificial
 
-Ferramentas de inteligência artificial foram utilizadas como apoio durante o desenvolvimento, contribuindo para a estruturação inicial do projeto, organização do código e revisão de implementações.
+O ChatGPT foi utilizado como ferramenta de apoio durante o desenvolvimento, auxiliando na estruturação inicial do projeto, organização de arquivos, implementação e revisão de código.
+
+As decisões de implementação, execução e validação do projeto foram acompanhadas pelo responsável pelo desenvolvimento.
 
 ## Segurança
 
-- Credenciais e tokens são configurados por variáveis de ambiente.
-- Arquivos `.env` não devem ser versionados.
-- Tokens reais não devem ser publicados no repositório.
-
+- Não versione tokens ou senhas.
+- Utilize variáveis de ambiente para configurações sensíveis.
+- Mantenha o arquivo `.env` fora do controle de versão.
+- Utilize o `.env.example` apenas como modelo de configuração.
